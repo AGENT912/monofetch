@@ -220,6 +220,72 @@ PARROT="""
                       
 """
 
+OPENSUSE="""
+
+           ****************
+       ************************
+   ******  *********          ****
+  ************************      ****
+ ****************************    ****
+************************   ****
+******************* ******* ***   ****
+******************* ******* ****   ***
+*****************  **************  ***
+*******************  ***********  ****
+ ********************       ****  ***
+ ******************************  ****
+  **************************   *****
+    *****                    ******
+     *******              *******
+        **********************
+            ****************
+            
+"""
+
+ALPINE="""
+        
+                  *****
+               ***********
+            *****************
+         ***********************
+      *****************************
+   ************    *******    ********
+************    **   **    **    ********
+***********    ****    *  ****    *******
+**********    ******    *******     *****
+*********    ********    *******     ****
+*****************************************
+   ***********************************
+      *****************************
+         ***********************
+            *****************
+               ***********
+                  *****
+                  
+"""
+
+MINT="""
+
+           ****************
+      ****************************
+    ********************************
+   **********************************
+  * ***** ** ***  *****  ***   *******
+ ********    **                ********
+ ********    **    **    **    ********
+*********    **    **    **    *********
+*********    **    **    **    *********
+*********    **    **    **    *********
+ ********    **************    *********
+ ********    **************    ********
+  ********                    ********
+   **********************************
+    ********************************
+      *****************************
+           *****************
+           
+"""
+
 LINUX="""
 
         *****
@@ -247,6 +313,14 @@ def SEARCHID(SYSWAY):
                 return line_number
     return None
 
+def SEARCHFDISTRONAME(SYSWAY):
+    with open(SYSWAY, 'r', encoding='utf-8') as file:
+        for line_number, line in enumerate(file, start=1):
+            if line.startswith("PRETTY_NAME="):
+                return line_number
+    return None
+
+
 DISTROIDNUMBER = SEARCHID(SYSWAY)
 DISTROIDNUMBER=int(DISTROIDNUMBER)
 DISTROIDNUMBER = DISTROIDNUMBER - 1
@@ -254,6 +328,23 @@ DISTROIDNUMBER = DISTROIDNUMBER - 1
 with open(SYSWAY, 'r', encoding='utf-8') as f:
     LINES = f.readlines()
     LINE = LINES[DISTROIDNUMBER].strip()
+
+
+FDISTRONUMBER = SEARCHFDISTRONAME(SYSWAY)
+FDISTRONUMBER=int(FDISTRONUMBER)
+FGISTRONUMBER = FDISTRONUMBER - 1
+
+with open(SYSWAY, 'r', encoding='utf-8') as f:
+    FDISTRONAME = f.readlines()
+    FDISTRONAMECLEANED = FDISTRONAME[FDISTRONUMBER]
+    FDISTRONAMECLEANED = FDISTRONAMECLEANED.replace('"', "")
+    FDISTRONAMECLEANED = FDISTRONAMECLEANED.replace("PRETTY_NAME=", "")
+    
+with open("/proc/sys/kernel/hostname", 'r', encoding='utf-8') as f:
+    HOSTNAME = f.readlines
+    HOSTNAME=str(HOSTNAME)
+
+SYSINFO = FDISTRONAMECLEANED
 
 def fread(path, mode='r'):
     try:
@@ -275,51 +366,25 @@ if environ_data:
             if '=' in item_str:
                 key, val = item_str.split('=', 1)
                 environ[key] = val
-de = None
+DE = None
 if 'XDG_CURRENT_DESKTOP' in environ:
-    de = environ['XDG_CURRENT_DESKTOP'].split(':')[0]
+    DE = environ['XDG_CURRENT_DESKTOP'].split(':')[0]
 elif 'DESKTOP_SESSION' in environ:
-    de = environ['DESKTOP_SESSION']
+    DE = environ['DESKTOP_SESSION']
 elif 'GDMSESSION' in environ:
-    de = environ['GDMSESSION']
+    DE = environ['GDMSESSION']
 elif 'XDG_SESSION_DESKTOP' in environ:
-    de = environ['XDG_SESSION_DESKTOP']
-wm_names = [
-    'awesome', 'i3', 'openbox', 'fluxbox', 'blackbox', 'compiz', 'metacity',
-    'marco', 'muffin', 'mutter', 'kwin', 'kwin_x11', 'kwin_wayland', 'xfwm4',
-    'enlightenment', 'fvwm', 'windowmaker', 'icewm', 'jwm', 'pekwm',
-    'herbstluftwm', 'bspwm', 'qtile', 'dwm', 'spectrwm', 'xmonad', 'stumpwm',
-    'ratpoison', 'gnome-shell', 'plasmashell', 'unity', 'sway', 'hyprland',
-    'wayfire', 'river', 'labwc', 'cage', 'weston'
-]
-max_pid = 65535
-pid_max_data = fread('/proc/sys/kernel/pid_max')
-if pid_max_data:
-    max_pid = int(pid_max_data.strip())
-for pid in range(1, max_pid + 1):
-    comm_path = f'/proc/{pid}/comm'
-    comm = fread(comm_path, 'r')
-    if comm:
-        comm = comm.strip()
-        if comm in wm_names:
-            wm_found = comm
-            break
-        
-if not wm_found:
-    for pid in range(1, max_pid + 1):
-        comm_path = f'/proc/{pid}/comm'
-        comm = fread(comm_path, 'r')
-        if comm:
-            comm = comm.strip()
-            for wm in wm_names:
-                if wm in comm:
-                    wm_found = comm
-                    break
-            if wm_found:
-                break
-            
-de="DE=" + de
-wm_found="WM=" + wm_found
+    DE = environ['XDG_SESSION_DESKTOP']
+    
+with open("/proc/self/environ", "r", errors="ignore") as f:
+    GPDATA = f.read().split("\x00")
+    GP = next((line.split("=")[1] for line in GPDATA if line.startswith("XDG_SESSION_TYPE=")), "Unknown")
+    
+    DE=str(DE)
+    GP=str(GP)
+
+DE="Desktop environment=" + DE
+GP="Graphical server=" + GP
 
 try:
     with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
@@ -372,87 +437,111 @@ try:
     with open('/etc/rpi-issue'):
         print(RED + RASPBERRY + RESET)
         print(RED + SYSINFO + RESET)
-        print(RED + de + RESET)
-        print(RED + wm_found + RESET)
+        print(RED + DE + RESET)
+        print(RED + GP + RESET)
         print(RED + TEMP + RESET)
         print(RED + BATTERY + RESET)
 except FileNotFoundError:
     if LINE == "ID=debian":
         print(RED + DEBIAN + RESET)
         print(RED + SYSINFO + RESET)
-        print(RED + de + RESET)
-        print(RED + wm_found + RESET)
+        print(RED + DE + RESET)
+        print(RED + GP + RESET)
         print(RED + TEMP + RESET)
         print(RED + BATTERY + RESET)
     
     elif LINE == "ID=fedora":
         print(CYAN + FEDORA + RESET)
         print(CYAN + SYSINFO + RESET)
-        print(CYAN + de + RESET)
-        print(CYAN + wm_found + RESET)
+        print(CYAN + DE + RESET)
+        print(CYAN + GP + RESET)
         print(CYAN + TEMP + RESET)
         print(CYAN + BATTERY + RESET)
     
     elif LINE == "ID=arch":
         print(BLUE + ARCH + RESET)
         print(BLUE + SYSINFO + RESET)
-        print(BLUE + de + RESET)
-        print(BLUE + wm_found + RESET)
+        print(BLUE + DE + RESET)
+        print(BLUE + GP + RESET)
         print(BLUE + TEMP + RESET)
         print(BLUE + BATTERY + RESET)
     
     elif LINE == "ID=kali":
         print(BLUE + KALI + RESET)
         print(BLUE + SYSINFO + RESET)
-        print(BLUE + de + RESET)
-        print(BLUE + wm_found + RESET)
+        print(BLUE + DE + RESET)
+        print(BLUE + GP + RESET)
         print(BLUE + TEMP + RESET)
         print(BLUE + BATTERY + RESET)
     
     elif LINE == "ID=gentoo":
         print(MAGENTA + GENTOO + RESET)
         print(MAGENTA + SYSINFO + RESET)
-        print(MAGENTA + de + RESET)
-        print(MAGENTA + wm_found + RESET)
+        print(MAGENTA + DE + RESET)
+        print(MAGENTA + GP + RESET)
         print(MAGENTA + TEMP + RESET)
         print(MAGENTA + BATTERY + RESET)
         
     elif LINE == "ID=ubuntu":
         print(ORANGE + UBUNTU + RESET)
         print(ORANGE + SYSINFO + RESET)
-        print(ORANGE + de + RESET)
-        print(ORANGE + wm_found + RESET)
+        print(ORANGE + DE + RESET)
+        print(ORANGE + GP + RESET)
         print(ORANGE + TEMP + RESET)
         print(ORANGE + BATTERY + RESET)
         
     elif LINE == "ID=deepin":
         print(CYAN + DEEPIN + RESET)
         print(CYAN + SYSINFO + RESET)
-        print(CYAN + de + RESET)
-        print(CYAN + wm_found + RESET)
+        print(CYAN + DE + RESET)
+        print(CYAN + GP + RESET)
         print(CYAN + TEMP + RESET)
         print(CYAN + BATTERY + RESET)
         
     elif LINE == "ID=nixos":
         print(BLUE + NIXOS + RESET)
         print(BLUE + SYSINFO + RESET)
-        print(BLUE + de + RESET)
-        print(BLUE + wm_found + RESET)
+        print(BLUE + DE + RESET)
+        print(BLUE + GP + RESET)
         print(BLUE + TEMP + RESET)
         print(BLUE + BATTERY + RESET)
         
     elif LINE == "ID=parrot":
         print(CYAN + PARROT + RESET)
         print(CYAN + SYSINFO + RESET)
-        print(CYAN + de + RESET)
-        print(CYAN + wm_found + RESET)
+        print(CYAN + DE + RESET)
+        print(CYAN + GP + RESET)
         print(CYAN + TEMP + RESET)
         print(CYAN + BATTERY + RESET)
+        
+    elif LINE == "ID=opensuse":
+        print(GREEN + OPENSUSE + RESET)
+        print(GREEN + SYSINFO + RESET)
+        print(GREEN + DE + RESET)
+        print(GREEN + GP + RESET)
+        print(GREEN + TEMP + RESET)
+        print(GREEN + BATTERY + RESET)
+        
+    elif LINE == "ID=alpine":
+        print(BLUE + ALPINE + RESET)
+        print(BLUE + SYSINFO + RESET)
+        print(BLUE + DE + RESET)
+        print(BLUE + GP + RESET)
+        print(BLUE + TEMP + RESET)
+        print(BLUE + BATTERY + RESET)
+        
+    elif LINE == "ID=mint":
+        print(GREEN + MINT + RESET)
+        print(GREEN + SYSINFO + RESET)
+        print(GREEN + DE + RESET)
+        print(GREEN + GP + RESET)
+        print(GREEN + TEMP + RESET)
+        print(GREEN + BATTERY + RESET)
     
     else:
         print(YELLOW + LINUX + RESET)
         print(YELLOW + SYSINFO + RESET)
-        print(YELLOW + de + RESET)
-        print(YELLOW + wm_found + RESET)
+        print(YELLOW + DE + RESET)
+        print(YELLOW + GP + RESET)
         print(YELLOW + TEMP + RESET)
         print(YELLOW + BATTERY + RESET)
